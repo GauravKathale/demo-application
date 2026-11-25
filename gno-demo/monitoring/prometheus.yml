@@ -1,0 +1,36 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: 'gno-application'
+    environment: 'local'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+# Load rules once and periodically evaluate them
+rule_files:
+  - "/etc/prometheus/rules.yml"
+
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # GNO Application - Spring Boot Actuator metrics (DISABLED)
+  # - job_name: 'gno-application'
+  #   static_configs:
+  #     - targets: ['host.docker.internal:8081']
+  #   metrics_path: '/actuator/prometheus'
+  #   scrape_interval: 15s
+  #   scrape_timeout: 10s
+  #   relabel_configs:
+  #     - source_labels: [__address__]
+  #       target_label: instance
+  #       replacement: 'gno-app'
+

@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-import org.vodafone.cognito.bpm.engine.RuntimeService;
+import org.vodafone.kramax.bpm.engine.RuntimeService;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,12 +58,13 @@ public class JiraIssueServiceImpl implements JiraIssueService {
             HttpEntity<Map<String, Object>> entity =
                     new HttpEntity<>(body, jiraAuthConfig.jiraHeaders());
 
-            ResponseEntity<Object> response = restTemplate.exchange(
+            ResponseEntity<String> response = restTemplate.exchange(
                     url,
                     HttpMethod.POST,
                     entity,
-                    Object.class
+                    String.class
             );
+            System.out.println(response.getBody());
 
             return new ApiResponseDto(true, successMessage, response.getBody());
 
@@ -280,6 +281,53 @@ public class JiraIssueServiceImpl implements JiraIssueService {
         );
     }
 
+    @Override
+    public ApiResponseDto fetchIssueIdsPastOneYear() {
+        try {
+            String url = jiraConfig.getBaseUrl() + "/rest/api/3/search/jql";
+
+            Map<String, Object> body = new HashMap<>();
+            body.put("jql", "created >= -365d ORDER BY created DESC");
+            body.put("maxResults", 100);
+
+            HttpEntity<Map<String, Object>> entity =
+                    new HttpEntity<>(body, jiraAuthConfig.jiraHeaders());
+
+            ResponseEntity<Map> response = restTemplate.exchange(
+                    url,
+                    HttpMethod.POST,
+                    entity,
+                    Map.class
+            );
+
+            List<Map<String, Object>> issues = response.getBody() != null
+                    ? (List<Map<String, Object>>) response.getBody().get("issues")
+                    : new ArrayList<>();
+
+            List<String> issueIds = new ArrayList<>();
+            if (issues != null) {
+                for (Map<String, Object> issue : issues) {
+                    Object issueId = issue.get("id");
+                    if (issueId != null) {
+                        issueIds.add(issueId.toString());
+                    }
+                }
+            }
+
+            return new ApiResponseDto(
+                    true,
+                    "Issue IDs from the last one year fetched successfully",
+                    issueIds
+            );
+
+        } catch (Exception e) {
+            return new ApiResponseDto(
+                    false,
+                    "Failed to fetch issue IDs: " + e.getMessage()
+            );
+        }
+    }
+
     private String getPlainDescription(Object descriptionObj) {
         if (!(descriptionObj instanceof Map)) {
             return "";
@@ -304,6 +352,38 @@ public class JiraIssueServiceImpl implements JiraIssueService {
             sb.append("\n");
         }
         return sb.toString().trim();
+    }
+
+    @Override
+    public ApiResponseDto fetchIssueDetailsById(String issueIdOrKey) {
+        try {
+            ApiResponseDto issueResponse = getIssueById(issueIdOrKey);
+            if (!issueResponse.isSuccess()) {
+                return issueResponse;
+            }
+
+            Map<String, Object> issue = (Map<String, Object>) issueResponse.getData();
+            Map<String, Object> fields = issue == null
+                    ? new HashMap<>()
+                    : (Map<String, Object>) issue.getOrDefault("fields", new HashMap<>());
+
+            Map<String, Object> assignee = (Map<String, Object>) fields.get("assignee");
+            String description = getPlainDescription(fields.get("description"));
+
+            Map<String, Object> details = new HashMap<>();
+            details.put("id", issue == null ? null : issue.get("id"));
+            details.put("key", issue == null ? null : issue.get("key"));
+            details.put("summary", fields.get("summary"));
+            details.put("description", description);
+            details.put("assigneeName", assignee != null ? assignee.get("displayName") : null);
+            details.put("assigneeEmail", assignee != null ? assignee.get("emailAddress") : null);
+            details.put("dueDate", fields.get("duedate"));
+            details.put("status", fields.get("status"));
+
+            return new ApiResponseDto(true, "Issue details fetched successfully", details);
+        } catch (Exception e) {
+            return new ApiResponseDto(false, "Failed to fetch issue details: " + e.getMessage());
+        }
     }
 
     @Override

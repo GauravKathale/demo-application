@@ -2,8 +2,8 @@ package com.vodafone.gno.delegate;
 
 import com.vodafone.gno.application.service.jira.JiraIssueService;
 import org.springframework.stereotype.Component;
-import org.vodafone.cognito.bpm.engine.delegate.DelegateExecution;
-import org.vodafone.cognito.bpm.engine.delegate.JavaDelegate;
+import org.vodafone.kramax.bpm.engine.delegate.DelegateExecution;
+import org.vodafone.kramax.bpm.engine.delegate.JavaDelegate;
 
 @Component
 public class AddComment implements JavaDelegate {

@@ -18,6 +18,11 @@ public class JiraIssueController {
         return ResponseEntity.ok(jiraService.fetchIssuesLast30Days());
     }
 
+    @GetMapping("/issues/ids/past-year")
+    public ResponseEntity<ApiResponseDto> getIssueIdsPastOneYear() {
+        return ResponseEntity.ok(jiraService.fetchIssueIdsPastOneYear());
+    }
+
 
     @PostMapping("/issues/{issueId}/comment")
     public ResponseEntity<ApiResponseDto> addComment(
@@ -133,6 +138,15 @@ public class JiraIssueController {
 
         return ResponseEntity.ok(
                 jiraService.fetchIssueBasicDetailsByStatus(status)
+        );
+    }
+
+    @GetMapping("/issues/{issueId}/details")
+    public ResponseEntity<ApiResponseDto> getIssueDetailsById(
+            @PathVariable String issueId) {
+
+        return ResponseEntity.ok(
+                jiraService.fetchIssueDetailsById(issueId)
         );
     }
 

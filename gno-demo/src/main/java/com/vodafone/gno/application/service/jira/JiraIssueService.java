@@ -34,5 +34,9 @@ public interface JiraIssueService {
 
     ApiResponseDto fetchIssuesByStatus(String status);
 
+    ApiResponseDto fetchIssueIdsPastOneYear();
+
     ApiResponseDto fetchIssueBasicDetailsByStatus(String statusName);
+
+    ApiResponseDto fetchIssueDetailsById(String issueIdOrKey);
 }

@@ -5,12 +5,12 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>3.5.10</version>
+		<version>4.0.5</version>
 		<relativePath/>
 	</parent>
 	<groupId>com.vodafone</groupId>
 	<artifactId>gno</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>1.0.1</version>
 	<name/>
 	<description/>
 	<url/>
@@ -28,12 +28,21 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- Kramax spin-dataformat-json-jackson requires json-path 3.x (Jackson3JsonProvider).
+		     Spring Boot's BOM manages json-path to 2.10.0, which does not contain that class. -->
+		<json-path.version>3.0.0</json-path.version>
 	</properties>
 	<dependencies>
-<!--		<dependency>-->
-<!--			<groupId>org.springframework.boot</groupId>-->
-<!--			<artifactId>spring-boot-starter-actuator</artifactId>-->
-<!--		</dependency>-->
+		<!-- Spring Boot Actuator for metrics and monitoring -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<!-- Micrometer for Prometheus metrics export -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-thymeleaf</artifactId>
@@ -42,6 +51,7 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-web</artifactId>
 		</dependency>
+
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -65,29 +75,43 @@
 			<artifactId>spring-boot-starter-data-jpa</artifactId>
 		</dependency>
 
-		<!-- H2 Database -->
+		 <!--H2 Database -->
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- PostgreSQL Database -->
+		<!--<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>-->
+
 		<!-- Swagger / OpenAPI UI -->
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-			<version>2.8.15</version>
+			<version>3.1.0</version>
 		</dependency>
 		<dependency>
-			<groupId>org.vodafone.cognito.bpm.springboot</groupId>
-			<artifactId>cognito-bpm-spring-boot-starter-webapp</artifactId>
-			<version>1.1.0-SNAPSHOT</version>
+			<groupId>org.vodafone.kramax.bpm.springboot</groupId>
+			<artifactId>kramax-bpm-spring-boot-starter-webapp</artifactId>
+			<version>1.0.1</version>
 		</dependency>
+
+		<dependency>
+			<groupId>org.vodafone.kramax</groupId>
+			<artifactId>kramax-integrated-monitoring</artifactId>
+			<version>1.0.1</version>
+		</dependency>
+
 		<!-- Source: https://mvnrepository.com/artifact/org.finos.fluxnova.bpm/fluxnova-engine-rest -->
 		<dependency>
-			<groupId>org.vodafone.cognito.bpm.springboot</groupId>
-			<artifactId>cognito-bpm-spring-boot-starter-rest</artifactId>
-			<version>1.1.0-SNAPSHOT</version>
+			<groupId>org.vodafone.kramax.bpm.springboot</groupId>
+			<artifactId>kramax-bpm-spring-boot-starter-rest</artifactId>
+			<version>1.0.1</version>
 		</dependency>
 <!--		<dependency>-->
 <!--			<groupId>com.h2database</groupId>-->
@@ -100,23 +124,58 @@
 		</dependency>
 		<!-- Source: https://mvnrepository.com/artifact/org.finos.fluxnova.spin/fluxnova-spin-dataformat-json-jackson -->
 		<dependency>
-			<groupId>org.vodafone.cognito.spin</groupId>
-			<artifactId>cognito-spin-dataformat-json-jackson</artifactId>
-			<version>1.1.0-SNAPSHOT</version>
-
+			<groupId>org.vodafone.kramax.spin</groupId>
+			<artifactId>kramax-spin-dataformat-json-jackson</artifactId>
+			<version>1.0.1</version>
 		</dependency>
 		<!-- Source: https://mvnrepository.com/artifact/org.finos.fluxnova.bpm/fluxnova-engine-plugin-spin -->
-		<dependency>
-			<groupId>org.finos.fluxnova.bpm</groupId>
-			<artifactId>fluxnova-engine-plugin-spin</artifactId>
-			<version>1.1.0</version>
-		</dependency>
+<!--		<dependency>-->
+<!--			<groupId>org.finos.fluxnova.bpm</groupId>-->
+<!--			<artifactId>fluxnova-engine-plugin-spin</artifactId>-->
+<!--			<version>1.1.0</version>-->
+<!--		</dependency>-->
 
 		<dependency>
 			<groupId>org.codehaus.groovy</groupId>
 			<artifactId>groovy-jsr223</artifactId>
 			<version>3.0.25</version>
 			<scope>runtime</scope>
+		</dependency>
+        <!-- Camunda External Task Client -->
+        <dependency>
+            <groupId>org.vodafone.kramax.bpm</groupId>
+            <artifactId>kramax-external-task-client</artifactId>
+            <version>1.0.1</version>
+        </dependency>
+		<!--<dependency>
+			<groupId>org.vodafone.kramax.plugin</groupId>
+			<artifactId>kramax-azure-sso-plugin</artifactId>
+			<version>1.0.1</version>
+		</dependency>-->
+		<dependency>
+			<groupId>org.vodafone.kramax.bpm</groupId>
+			<artifactId>kramax-engine-plugin-spin</artifactId>
+			<version>1.0.1</version>
+		</dependency>
+		<dependency>
+			<groupId>org.vodafone.kramax.spin</groupId>
+			<artifactId>kramax-spin-dataformat-json-jackson</artifactId>
+			<version>1.0.1</version>
+		</dependency>
+		<dependency>
+			<groupId>org.vodafone.kramax.bpm</groupId>
+			<artifactId>kramax-engine-plugin-connect</artifactId>
+			<version>1.0.1</version>
+		</dependency>
+		<!--<dependency>
+			<groupId>org.vodafone.kramax.connect</groupId>
+			<artifactId>kramax-connect-kafka-client</artifactId>
+			<version>1.0.1</version>
+		</dependency>-->
+		<dependency>
+			<groupId>org.vodafone.kramax.spin</groupId>
+			<artifactId>kramax-spin-dataformat-json-jackson</artifactId>
+			<version>1.0.1</version>
 		</dependency>
 	</dependencies>
 

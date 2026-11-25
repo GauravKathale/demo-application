@@ -4,9 +4,9 @@ import com.vodafone.gno.application.service.jira.JiraIssueService;
 import com.vodafone.gno.dto.ApiResponseDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import org.vodafone.cognito.bpm.engine.RuntimeService;
-import org.vodafone.cognito.bpm.engine.delegate.DelegateExecution;
-import org.vodafone.cognito.bpm.engine.delegate.JavaDelegate;
+import org.vodafone.kramax.bpm.engine.RuntimeService;
+import org.vodafone.kramax.bpm.engine.delegate.DelegateExecution;
+import org.vodafone.kramax.bpm.engine.delegate.JavaDelegate;
 
 import java.util.Map;
 
