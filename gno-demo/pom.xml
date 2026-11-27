@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.0.5</version>
+		<version>4.1.3</version>
 		<relativePath/>
 	</parent>
 	<groupId>com.vodafone</groupId>
@@ -31,6 +31,9 @@
 		<!-- Kramax spin-dataformat-json-jackson requires json-path 3.x (Jackson3JsonProvider).
 		     Spring Boot's BOM manages json-path to 2.10.0, which does not contain that class. -->
 		<json-path.version>3.0.0</json-path.version>
+
+
+		<jackson-2-bom.version>2.22.3</jackson-2-bom.version>
 	</properties>
 	<dependencies>
 		<!-- Spring Boot Actuator for metrics and monitoring -->
@@ -167,11 +170,12 @@
 			<artifactId>kramax-engine-plugin-connect</artifactId>
 			<version>1.0.1</version>
 		</dependency>
-		<!--<dependency>
+		<!-- Kafka outbound connector (kafka-connector) and inbound connector, see config/kafka -->
+		<dependency>
 			<groupId>org.vodafone.kramax.connect</groupId>
 			<artifactId>kramax-connect-kafka-client</artifactId>
 			<version>1.0.1</version>
-		</dependency>-->
+		</dependency>
 		<dependency>
 			<groupId>org.vodafone.kramax.spin</groupId>
 			<artifactId>kramax-spin-dataformat-json-jackson</artifactId>
