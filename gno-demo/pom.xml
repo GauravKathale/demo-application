@@ -104,7 +104,7 @@
 		<dependency>
 			<groupId>org.vodafone.kramax</groupId>
 			<artifactId>kramax-integrated-monitoring</artifactId>
-			<version>1.0.1</version>
+			<version>0.0.5-SNAPSHOT</version>
 		</dependency>
 
 		<!-- Source: https://mvnrepository.com/artifact/org.finos.fluxnova.bpm/fluxnova-engine-rest -->
@@ -147,11 +147,11 @@
             <artifactId>kramax-external-task-client</artifactId>
             <version>1.0.1</version>
         </dependency>
-		<!--<dependency>
+		<dependency>
 			<groupId>org.vodafone.kramax.plugin</groupId>
 			<artifactId>kramax-azure-sso-plugin</artifactId>
-			<version>1.0.1</version>
-		</dependency>-->
+			<version>5.0.0-SNAPSHOT</version>
+		</dependency>
 		<dependency>
 			<groupId>org.vodafone.kramax.bpm</groupId>
 			<artifactId>kramax-engine-plugin-spin</artifactId>
