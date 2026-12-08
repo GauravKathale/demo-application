@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:kramax="http://kramax.vodafone.org/schema/1.0/bpmn" id="kafkaOutboundDefinitions" targetNamespace="http://kramax.vodafone.org/example/kafka" exporter="Kramax Modeler" exporterVersion="1.1.1-dev">
+  <bpmn:error id="kafkaPublishError" name="Kafka publish failed" errorCode="KAFKA_PUBLISH_FAILED" />
+  <bpmn:process id="kafkaOutboundPublish" name="Kafka outbound publish" isExecutable="true" kramax:historyTimeToLive="P1D">
+    <bpmn:startEvent id="start">
+      <bpmn:outgoing>toPublish</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="toPublish" sourceRef="start" targetRef="publish" />
+    <bpmn:serviceTask id="publish" name="Publish to Kafka" kramax:modelerTemplate="org.vodafone.kramax.connector.kafka.outbound" kramax:modelerTemplateVersion="1" kramax:asyncBefore="true" kramax:asyncAfter="true">
+      <bpmn:extensionElements>
+        <kramax:connector>
+          <kramax:inputOutput>
+            <kramax:inputParameter name="authenticationType">none</kramax:inputParameter>
+            <kramax:inputParameter name="schemaStrategy">${execution.hasVariable('schemaStrategy') ? execution.getVariable('schemaStrategy') : 'noSchema'}</kramax:inputParameter>
+            <kramax:inputParameter name="schemaType">AVRO</kramax:inputParameter>
+            <kramax:inputParameter name="schema">${execution.getVariable('schema')}</kramax:inputParameter>
+            <kramax:inputParameter name="schemaRegistryUrl">${execution.getVariable('schemaRegistryUrl')}</kramax:inputParameter>
+            <kramax:inputParameter name="autoRegisterSchema">${execution.getVariable('autoRegisterSchema')}</kramax:inputParameter>
+            <kramax:inputParameter name="errorScope">${execution.getVariable('errorScope')}</kramax:inputParameter>
+            <kramax:inputParameter name="additionalProperties">${execution.getVariable('additionalProperties')}</kramax:inputParameter>
+            <kramax:inputParameter name="bootstrapServers">localhost:9092</kramax:inputParameter>
+            <kramax:inputParameter name="topic">kramax.out.manual</kramax:inputParameter>
+            <kramax:inputParameter name="key" />
+            <kramax:inputParameter name="value">${message}</kramax:inputParameter>
+            <kramax:inputParameter name="headers" />
+            <kramax:inputParameter name="partition" />
+            <kramax:inputParameter name="errorCode" />
+            <kramax:outputParameter name="kafkaResponse">${response}</kramax:outputParameter>
+            <kramax:outputParameter name="kafkaPartition">${partition}</kramax:outputParameter>
+            <kramax:outputParameter name="kafkaOffset">${offset}</kramax:outputParameter>
+          </kramax:inputOutput>
+          <kramax:connectorId>kafka-connector</kramax:connectorId>
+        </kramax:connector>
+        <kramax:failedJobRetryTimeCycle>R2/PT2S</kramax:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+      <bpmn:incoming>toPublish</bpmn:incoming>
+      <bpmn:outgoing>toPublished</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="toPublished" sourceRef="publish" targetRef="published" />
+    <bpmn:endEvent id="published" name="Published">
+      <bpmn:incoming>toPublished</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="publishFailed" name="Publish failed" attachedToRef="publish">
+      <bpmn:outgoing>toFailed</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="publishFailedDefinition" errorRef="kafkaPublishError" kramax:errorCodeVariable="kafkaErrorCode" kramax:errorMessageVariable="kafkaErrorMessage" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="toFailed" sourceRef="publishFailed" targetRef="failureHandled" />
+    <bpmn:endEvent id="failureHandled" name="Failure handled">
+      <bpmn:incoming>toFailed</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="kafkaOutboundDiagram">
+    <bpmndi:BPMNPlane id="kafkaOutboundPlane" bpmnElement="kafkaOutboundPublish">
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start">
+        <dc:Bounds x="152" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="publish_di" bpmnElement="publish">
+        <dc:Bounds x="240" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="published_di" bpmnElement="published">
+        <dc:Bounds x="402" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="396" y="138" width="49" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="failureHandled_di" bpmnElement="failureHandled">
+        <dc:Bounds x="402" y="222" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="382" y="258" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="publishFailed_di" bpmnElement="publishFailed">
+        <dc:Bounds x="272" y="142" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="257" y="178" width="66" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="toPublish_di" bpmnElement="toPublish">
+        <di:waypoint x="188" y="120" />
+        <di:waypoint x="240" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toPublished_di" bpmnElement="toPublished">
+        <di:waypoint x="340" y="120" />
+        <di:waypoint x="402" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toFailed_di" bpmnElement="toFailed">
+        <di:waypoint x="290" y="178" />
+        <di:waypoint x="290" y="240" />
+        <di:waypoint x="402" y="240" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

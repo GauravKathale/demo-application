@@ -1,3 +1,4 @@
+
 package com.vodafone.gno.config;
 
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -35,7 +36,7 @@ public class KramaxRestAuthenticationConfig {
 
                 "authentication-provider",
 
-                "org.vodafone.kramax.bpm.engine.rest.security.auth.impl.HttpBasicAuthenticationProvider"
+                SessionOrBasicAuthenticationProvider.class.getName()
 
         );
 
@@ -45,3 +46,4 @@ public class KramaxRestAuthenticationConfig {
     }
 
 }
+

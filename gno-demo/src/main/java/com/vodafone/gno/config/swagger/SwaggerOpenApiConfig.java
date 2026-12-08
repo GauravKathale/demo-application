@@ -10,7 +10,8 @@ public class SwaggerOpenApiConfig {
     // Add new demo endpoints here as they are introduced.
     private static final String[] DEMO_API_PATHS = {
             "/api/jira/issues/status/details",
-            "/api/jira/mock/tasks/jira/*/complete-missing-details"
+            "/api/jira/mock/tasks/jira/*/complete-missing-details",
+            "/api/kafka-scenarios/**"
     };
 
     @Bean

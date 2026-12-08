@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Records on kramax.invalid-orders start an instance only when "valid" is true. Any
+  other record fails (consumeUnmatchedEvents=false), is retried once and then moved to
+  kramax.invalid-orders.dlt with kramax.dlt.* headers.
+-->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:kramax="http://kramax.vodafone.org/schema/1.0/bpmn" id="kafkaDeadLetterDefinitions" targetNamespace="http://kramax.vodafone.org/example/kafka">
+  <bpmn:process id="kafkaInboundDeadLetter" name="Kafka inbound dead letter" isExecutable="true" kramax:historyTimeToLive="P1D">
+    <bpmn:startEvent id="validOrder" name="Valid order">
+      <bpmn:extensionElements>
+        <kramax:properties>
+          <kramax:property name="inbound.type" value="kafka" />
+          <kramax:property name="bootstrapServers" value="{{secrets.KAFKA_BOOTSTRAP}}" />
+          <kramax:property name="authenticationType" value="none" />
+          <kramax:property name="topic" value="kramax.invalid-orders" />
+          <kramax:property name="autoOffsetReset" value="earliest" />
+          <kramax:property name="activationCondition" value="${value.valid == true}" />
+          <kramax:property name="consumeUnmatchedEvents" value="false" />
+          <kramax:property name="businessKeyExpression" value="${value.orderId}" />
+          <kramax:property name="failureHandling" value="deadLetter" />
+          <kramax:property name="retries" value="1" />
+          <kramax:property name="retryBackoffMillis" value="200" />
+          <kramax:property name="deadLetterTopic" value="kramax.invalid-orders.dlt" />
+        </kramax:properties>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>toAccepted</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="toAccepted" sourceRef="validOrder" targetRef="accepted" />
+    <bpmn:endEvent id="accepted" name="Accepted">
+      <bpmn:incoming>toAccepted</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="kafkaDeadLetterDiagram">
+    <bpmndi:BPMNPlane id="kafkaDeadLetterPlane" bpmnElement="kafkaInboundDeadLetter">
+      <bpmndi:BPMNShape id="validOrder_di" bpmnElement="validOrder">
+        <dc:Bounds x="152" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="accepted_di" bpmnElement="accepted">
+        <dc:Bounds x="282" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="toAccepted_di" bpmnElement="toAccepted">
+        <di:waypoint x="188" y="120" />
+        <di:waypoint x="282" y="120" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

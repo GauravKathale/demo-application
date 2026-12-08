@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Order lifecycle driven by Kafka records, one inbound element per topic:
+
+    kramax.orders        start event               starts an instance, business key = orderId
+    kramax.payments      receive task              correlated by the process variable orderId
+    kramax.cancellations message boundary event    correlated by the business key (record key)
+    kramax.order-notes   event sub process start   non-interrupting, correlated by orderId
+    kramax.shipments     intermediate catch event  correlated by orderId
+    kramax.order-confirmations                     outbound connector, published at the end
+-->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:kramax="http://kramax.vodafone.org/schema/1.0/bpmn" id="kafkaOrderDefinitions" targetNamespace="http://kramax.vodafone.org/example/kafka">
+  <bpmn:message id="paymentCompletedMessage" name="PaymentCompleted" />
+  <bpmn:message id="orderCancelledMessage" name="OrderCancelled" />
+  <bpmn:message id="orderShippedMessage" name="OrderShipped" />
+  <bpmn:message id="orderNoteMessage" name="OrderNoteAdded" />
+  <bpmn:process id="kafkaInboundOrder" name="Kafka inbound order" isExecutable="true" kramax:historyTimeToLive="P1D">
+    <bpmn:startEvent id="orderReceived" name="Order received">
+      <bpmn:extensionElements>
+        <kramax:properties>
+          <kramax:property name="inbound.type" value="kafka" />
+          <kramax:property name="bootstrapServers" value="{{secrets.KAFKA_BOOTSTRAP}}" />
+          <kramax:property name="authenticationType" value="none" />
+          <kramax:property name="topic" value="kramax.orders" />
+          <kramax:property name="autoOffsetReset" value="earliest" />
+          <kramax:property name="businessKeyExpression" value="${value.orderId}" />
+          <kramax:property name="resultVariable" value="orderEvent" />
+          <kramax:property name="resultExpression" value="{&#34;orderId&#34;: &#34;${value.orderId}&#34;, &#34;amount&#34;: &#34;${value.amount}&#34;}" />
+        </kramax:properties>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>toWaitForPayment</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="toWaitForPayment" sourceRef="orderReceived" targetRef="waitForPayment" />
+    <bpmn:receiveTask id="waitForPayment" name="Wait for payment" messageRef="paymentCompletedMessage">
+      <bpmn:extensionElements>
+        <kramax:properties>
+          <kramax:property name="inbound.type" value="kafka" />
+          <kramax:property name="bootstrapServers" value="{{secrets.KAFKA_BOOTSTRAP}}" />
+          <kramax:property name="authenticationType" value="none" />
+          <kramax:property name="topic" value="kramax.payments" />
+          <kramax:property name="autoOffsetReset" value="earliest" />
+          <kramax:property name="correlationKeyExpression" value="${value.orderId}" />
+          <kramax:property name="correlationVariable" value="orderId" />
+          <kramax:property name="consumeUnmatchedEvents" value="false" />
+          <kramax:property name="resultExpression" value="{&#34;paymentId&#34;: &#34;${value.paymentId}&#34;}" />
+        </kramax:properties>
+      </bpmn:extensionElements>
+      <bpmn:incoming>toWaitForPayment</bpmn:incoming>
+      <bpmn:outgoing>toWaitForShipment</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:boundaryEvent id="orderCancelled" name="Order cancelled" attachedToRef="waitForPayment">
+      <bpmn:extensionElements>
+        <kramax:properties>
+          <kramax:property name="inbound.type" value="kafka" />
+          <kramax:property name="bootstrapServers" value="{{secrets.KAFKA_BOOTSTRAP}}" />
+          <kramax:property name="authenticationType" value="none" />
+          <kramax:property name="topic" value="kramax.cancellations" />
+          <kramax:property name="autoOffsetReset" value="earliest" />
+          <kramax:property name="correlationKeyExpression" value="${key}" />
+          <kramax:property name="consumeUnmatchedEvents" value="false" />
+          <kramax:property name="resultExpression" value="{&#34;cancelReason&#34;: &#34;${value.reason}&#34;}" />
+        </kramax:properties>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>toCancelled</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="orderCancelledDefinition" messageRef="orderCancelledMessage" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="toCancelled" sourceRef="orderCancelled" targetRef="cancelled" />
+    <bpmn:endEvent id="cancelled" name="Cancelled">
+      <bpmn:incoming>toCancelled</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="toWaitForShipment" sourceRef="waitForPayment" targetRef="waitForShipment" />
+    <bpmn:intermediateCatchEvent id="waitForShipment" name="Order shipped">
+      <bpmn:extensionElements>
+        <kramax:properties>
+          <kramax:property name="inbound.type" value="kafka" />
+          <kramax:property name="bootstrapServers" value="{{secrets.KAFKA_BOOTSTRAP}}" />
+          <kramax:property name="authenticationType" value="none" />
+          <kramax:property name="topic" value="kramax.shipments" />
+          <kramax:property name="autoOffsetReset" value="earliest" />
+          <kramax:property name="correlationKeyExpression" value="${value.orderId}" />
+          <kramax:property name="correlationVariable" value="orderId" />
+          <kramax:property name="consumeUnmatchedEvents" value="false" />
+          <kramax:property name="resultVariable" value="shipmentEvent" />
+        </kramax:properties>
+      </bpmn:extensionElements>
+      <bpmn:incoming>toWaitForShipment</bpmn:incoming>
+      <bpmn:outgoing>toPublishConfirmation</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="orderShippedDefinition" messageRef="orderShippedMessage" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="toPublishConfirmation" sourceRef="waitForShipment" targetRef="publishConfirmation" />
+    <bpmn:serviceTask id="publishConfirmation" name="Publish confirmation" kramax:modelerTemplate="org.vodafone.kramax.connector.kafka.outbound" kramax:modelerTemplateVersion="1" kramax:asyncBefore="true" kramax:asyncAfter="true">
+      <bpmn:extensionElements>
+        <kramax:connector>
+          <kramax:inputOutput>
+            <kramax:inputParameter name="bootstrapServers">{{secrets.KAFKA_BOOTSTRAP}}</kramax:inputParameter>
+            <kramax:inputParameter name="authenticationType">none</kramax:inputParameter>
+            <kramax:inputParameter name="schemaStrategy">noSchema</kramax:inputParameter>
+            <kramax:inputParameter name="topic">kramax.order-confirmations</kramax:inputParameter>
+            <kramax:inputParameter name="key">${orderId}</kramax:inputParameter>
+            <kramax:inputParameter name="value">{"orderId":"${orderId}","paymentId":"${paymentId}","status":"SHIPPED"}</kramax:inputParameter>
+            <kramax:inputParameter name="headers">{"source":"kramax-order-process"}</kramax:inputParameter>
+            <kramax:outputParameter name="confirmationResponse">${response}</kramax:outputParameter>
+          </kramax:inputOutput>
+          <kramax:connectorId>kafka-connector</kramax:connectorId>
+        </kramax:connector>
+        <kramax:failedJobRetryTimeCycle>R3/PT5S</kramax:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+      <bpmn:incoming>toPublishConfirmation</bpmn:incoming>
+      <bpmn:outgoing>toCompleted</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="toCompleted" sourceRef="publishConfirmation" targetRef="completed" />
+    <bpmn:endEvent id="completed" name="Completed">
+      <bpmn:incoming>toCompleted</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="noteSubProcess" name="Note added" triggeredByEvent="true">
+      <bpmn:startEvent id="noteAdded" name="Note added" isInterrupting="false">
+        <bpmn:extensionElements>
+          <kramax:properties>
+            <kramax:property name="inbound.type" value="kafka" />
+            <kramax:property name="bootstrapServers" value="{{secrets.KAFKA_BOOTSTRAP}}" />
+            <kramax:property name="authenticationType" value="none" />
+            <kramax:property name="topic" value="kramax.order-notes" />
+            <kramax:property name="autoOffsetReset" value="earliest" />
+            <kramax:property name="correlationKeyExpression" value="${value.orderId}" />
+            <kramax:property name="correlationVariable" value="orderId" />
+            <kramax:property name="consumeUnmatchedEvents" value="false" />
+            <kramax:property name="resultExpression" value="{&#34;note&#34;: &#34;${value.note}&#34;}" />
+          </kramax:properties>
+        </bpmn:extensionElements>
+        <bpmn:outgoing>toNoteRecorded</bpmn:outgoing>
+        <bpmn:messageEventDefinition id="orderNoteDefinition" messageRef="orderNoteMessage" />
+      </bpmn:startEvent>
+      <bpmn:sequenceFlow id="toNoteRecorded" sourceRef="noteAdded" targetRef="noteRecorded" />
+      <bpmn:endEvent id="noteRecorded" name="Note recorded">
+        <bpmn:incoming>toNoteRecorded</bpmn:incoming>
+      </bpmn:endEvent>
+    </bpmn:subProcess>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="kafkaOrderDiagram">
+    <bpmndi:BPMNPlane id="kafkaOrderPlane" bpmnElement="kafkaInboundOrder">
+      <bpmndi:BPMNShape id="orderReceived_di" bpmnElement="orderReceived">
+        <dc:Bounds x="152" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="waitForPayment_di" bpmnElement="waitForPayment">
+        <dc:Bounds x="240" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="orderCancelled_di" bpmnElement="orderCancelled">
+        <dc:Bounds x="272" y="142" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="cancelled_di" bpmnElement="cancelled">
+        <dc:Bounds x="402" y="222" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="waitForShipment_di" bpmnElement="waitForShipment">
+        <dc:Bounds x="402" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="publishConfirmation_di" bpmnElement="publishConfirmation">
+        <dc:Bounds x="500" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="completed_di" bpmnElement="completed">
+        <dc:Bounds x="662" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="noteSubProcess_di" bpmnElement="noteSubProcess" isExpanded="true">
+        <dc:Bounds x="240" y="300" width="260" height="120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="noteAdded_di" bpmnElement="noteAdded">
+        <dc:Bounds x="282" y="342" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="noteRecorded_di" bpmnElement="noteRecorded">
+        <dc:Bounds x="422" y="342" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="toWaitForPayment_di" bpmnElement="toWaitForPayment">
+        <di:waypoint x="188" y="120" />
+        <di:waypoint x="240" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toCancelled_di" bpmnElement="toCancelled">
+        <di:waypoint x="290" y="178" />
+        <di:waypoint x="290" y="240" />
+        <di:waypoint x="402" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toWaitForShipment_di" bpmnElement="toWaitForShipment">
+        <di:waypoint x="340" y="120" />
+        <di:waypoint x="402" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toPublishConfirmation_di" bpmnElement="toPublishConfirmation">
+        <di:waypoint x="438" y="120" />
+        <di:waypoint x="500" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toCompleted_di" bpmnElement="toCompleted">
+        <di:waypoint x="600" y="120" />
+        <di:waypoint x="662" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toNoteRecorded_di" bpmnElement="toNoteRecorded">
+        <di:waypoint x="318" y="360" />
+        <di:waypoint x="422" y="360" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

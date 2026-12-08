@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:kramax="http://kramax.vodafone.org/schema/1.0/bpmn" id="kafkaAvroDefinitions" targetNamespace="http://kramax.vodafone.org/example/kafka" exporter="Kramax Modeler" exporterVersion="1.1.1-dev">
+  <bpmn:process id="kafkaInboundAvro" name="Kafka inbound Avro" isExecutable="true" kramax:historyTimeToLive="P1D">
+    <bpmn:startEvent id="avroOrder" name="Avro order" kramax:modelerTemplate="org.vodafone.kramax.connector.kafka.inbound.start" kramax:modelerTemplateVersion="1">
+      <bpmn:extensionElements>
+        <kramax:properties>
+          <kramax:property name="inbound.type" value="kafka" />
+          <kramax:property name="bootstrapServers" value="localhost:9092" />
+          <kramax:property name="groupId" value="" />
+          <kramax:property name="autoOffsetReset" value="latest" />
+          <kramax:property name="offsets" value="" />
+          <kramax:property name="authenticationType" value="none" />
+          <kramax:property name="securityProtocol" value="" />
+          <kramax:property name="username" value="" />
+          <kramax:property name="password" value="{{secrets.KAFKA_PASSWORD}}" />
+          <kramax:property name="schemaStrategy" value="noSchema" />
+          <kramax:property name="schema" value="" />
+          <kramax:property name="schemaRegistryUrl" value="" />
+          <kramax:property name="schemaRegistryUsername" value="" />
+          <kramax:property name="schemaRegistryPassword" value="" />
+          <kramax:property name="activationCondition" value="" />
+          <kramax:property name="consumeUnmatchedEvents" value="true" />
+          <kramax:property name="businessKeyExpression" value="" />
+          <kramax:property name="resultVariable" value="kafkaMessage" />
+          <kramax:property name="resultExpression" value="" />
+          <kramax:property name="failureHandling" value="retry" />
+          <kramax:property name="retries" value="3" />
+          <kramax:property name="retryBackoffMillis" value="1000" />
+          <kramax:property name="deadLetterTopic" value="" />
+          <kramax:property name="connectionRetries" value="3" />
+          <kramax:property name="connectionRetryIntervalMillis" value="10000" />
+          <kramax:property name="additionalProperties" value="" />
+          <kramax:property name="topic" value="kramax.out.manual" />
+        </kramax:properties>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>toDecoded</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="toDecoded" sourceRef="avroOrder" targetRef="Activity_0eeuoss" />
+    <bpmn:endEvent id="decoded" name="Decoded">
+      <bpmn:incoming>Flow_0ojiako</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0ojiako" sourceRef="Activity_0eeuoss" targetRef="decoded" />
+    <bpmn:userTask id="Activity_0eeuoss">
+      <bpmn:incoming>toDecoded</bpmn:incoming>
+      <bpmn:outgoing>Flow_0ojiako</bpmn:outgoing>
+    </bpmn:userTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="kafkaAvroDiagram">
+    <bpmndi:BPMNPlane id="kafkaAvroPlane" bpmnElement="kafkaInboundAvro">
+      <bpmndi:BPMNShape id="avroOrder_di" bpmnElement="avroOrder">
+        <dc:Bounds x="152" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="144" y="138" width="52" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="decoded_di" bpmnElement="decoded">
+        <dc:Bounds x="422" y="112" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="418" y="148" width="45" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1d592es_di" bpmnElement="Activity_0eeuoss">
+        <dc:Bounds x="290" y="90" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="toDecoded_di" bpmnElement="toDecoded">
+        <di:waypoint x="188" y="120" />
+        <di:waypoint x="239" y="120" />
+        <di:waypoint x="239" y="130" />
+        <di:waypoint x="290" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0ojiako_di" bpmnElement="Flow_0ojiako">
+        <di:waypoint x="390" y="130" />
+        <di:waypoint x="422" y="130" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

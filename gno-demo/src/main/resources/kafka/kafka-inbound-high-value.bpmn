@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Message start event on kramax.orders with an activation condition: only orders of
+  1000 or more start an instance. Other records are unmatched and, with
+  consumeUnmatchedEvents=true, committed without further ado.
+-->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:kramax="http://kramax.vodafone.org/schema/1.0/bpmn" id="kafkaHighValueDefinitions" targetNamespace="http://kramax.vodafone.org/example/kafka">
+  <bpmn:message id="highValueOrderMessage" name="HighValueOrder" />
+  <bpmn:process id="kafkaInboundHighValue" name="Kafka inbound high value order" isExecutable="true" kramax:historyTimeToLive="P1D">
+    <bpmn:startEvent id="highValueOrder" name="High value order">
+      <bpmn:extensionElements>
+        <kramax:properties>
+          <kramax:property name="inbound.type" value="kafka" />
+          <kramax:property name="bootstrapServers" value="{{secrets.KAFKA_BOOTSTRAP}}" />
+          <kramax:property name="authenticationType" value="none" />
+          <kramax:property name="topic" value="kramax.orders" />
+          <kramax:property name="autoOffsetReset" value="earliest" />
+          <kramax:property name="activationCondition" value="${value.amount &gt;= 1000}" />
+          <kramax:property name="consumeUnmatchedEvents" value="true" />
+          <kramax:property name="businessKeyExpression" value="${value.orderId}" />
+          <kramax:property name="resultExpression" value="{&#34;amount&#34;: &#34;${value.amount}&#34;, &#34;receivedFrom&#34;: &#34;${topic}-${partition}@${offset}&#34;}" />
+        </kramax:properties>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>toReviewed</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="highValueOrderDefinition" messageRef="highValueOrderMessage" />
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="toReviewed" sourceRef="highValueOrder" targetRef="reviewed" />
+    <bpmn:endEvent id="reviewed" name="Flagged for review">
+      <bpmn:incoming>toReviewed</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="kafkaHighValueDiagram">
+    <bpmndi:BPMNPlane id="kafkaHighValuePlane" bpmnElement="kafkaInboundHighValue">
+      <bpmndi:BPMNShape id="highValueOrder_di" bpmnElement="highValueOrder">
+        <dc:Bounds x="152" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reviewed_di" bpmnElement="reviewed">
+        <dc:Bounds x="282" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="toReviewed_di" bpmnElement="toReviewed">
+        <di:waypoint x="188" y="120" />
+        <di:waypoint x="282" y="120" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
